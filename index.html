@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  HORNO ANDINO — Menú digital con QR (negocio ficticio)
+  ============================================================
+  Qué tiene:
+    - Menú por categorías con fotos y precios (lista MENU, al final)
+    - Carrito: el cliente arma el pedido y lo manda por WhatsApp
+      con el detalle, el total, delivery o retiro y su dirección.
+    - Modo mesa: si el QR abre  index.html?mesa=4 , el pedido dice
+      "Mesa 4" y no pide dirección.
+
+  Para adaptarlo a un negocio real, cambia:
+    1. NOMBRE_NEGOCIO, NUMERO_WHATSAPP, COSTO_ENVIO y la lista MENU
+    2. Colores en :root
+    3. Textos de la portada (horario, frase)
+  ============================================================
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Horno Andino | Menú y pedidos por WhatsApp</title>
+  <meta name="description" content="Pizzas a la piedra, empanadas y más. Mirá el menú y hacé tu pedido por WhatsApp.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ---------- 1. COLORES ---------- */
+    :root {
+      --fondo: #fff8f1;
+      --tinta: #231a14;
+      --suave: #7c6a5d;
+      --principal: #d9481f;   /* rojo horno */
+      --oscuro: #1c1410;
+      --tarjeta: #ffffff;
+      --linea: #f0e2d4;
+      --verde-wa: #25d366;
+    }
+
+    /* ---------- 2. BASE ---------- */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+    body { font-family: "Inter", system-ui, sans-serif; background: var(--fondo); color: var(--tinta); line-height: 1.5; padding-bottom: 100px; }
+    h1, h2, h3 { font-family: "Bricolage Grotesque", "Inter", sans-serif; line-height: 1.1; }
+    button { font-family: inherit; cursor: pointer; border: none; }
+    img { display: block; max-width: 100%; }
+    .contenedor { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+
+    /* ---------- 3. PORTADA ---------- */
+    .portada { position: relative; height: 230px; color: #fff; overflow: hidden; }
+    .portada img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .portada::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.15), rgba(20,10,5,.85)); }
+    .portada .contenedor { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 18px; }
+    .marca { display: flex; align-items: center; gap: 12px; }
+    .logo { width: 54px; height: 54px; border-radius: 50%; background: var(--principal); display: grid; place-items: center; flex: none; border: 3px solid #fff; }
+    .portada h1 { font-size: 2rem; font-weight: 800; }
+    .portada p { opacity: .9; font-size: .95rem; }
+    .etiquetas { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .etiqueta { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3); padding: 4px 12px; border-radius: 999px; font-size: .8rem; font-weight: 600; }
+    .etiqueta.abierto { background: #16a34a; border-color: #16a34a; }
+    .aviso-mesa { display: none; background: var(--oscuro); color: #fff; text-align: center; padding: 8px; font-weight: 600; font-size: .9rem; }
+    .con-mesa .aviso-mesa { display: block; }
+
+    /* ---------- 4. CATEGORÍAS (barra fija) ---------- */
+    .barra-cat { position: sticky; top: 0; z-index: 10; background: var(--fondo); border-bottom: 1px solid var(--linea); }
+    .barra-cat .contenedor { display: flex; gap: 8px; overflow-x: auto; padding-top: 12px; padding-bottom: 12px; scrollbar-width: none; }
+    .barra-cat .contenedor::-webkit-scrollbar { display: none; }
+    .cat { flex: none; padding: 8px 16px; border-radius: 999px; background: var(--tarjeta); border: 1px solid var(--linea); font-weight: 600; font-size: .9rem; color: var(--tinta); text-decoration: none; }
+    .cat.activa { background: var(--tinta); color: #fff; border-color: var(--tinta); }
+
+    /* ---------- 5. MENÚ ---------- */
+    .seccion { padding-top: 22px; }
+    .seccion h2 { font-size: 1.5rem; margin-bottom: 10px; }
+    .plato { display: grid; grid-template-columns: 1fr 96px; gap: 14px; background: var(--tarjeta); border-radius: 16px; padding: 12px; margin-bottom: 10px; box-shadow: 0 2px 10px rgba(60,30,10,.05); }
+    .plato h3 { font-size: 1.05rem; font-family: "Inter", sans-serif; font-weight: 700; }
+    .plato p { color: var(--suave); font-size: .85rem; margin: 2px 0 8px; }
+    .plato .precio { font-weight: 700; font-size: 1.05rem; }
+    .foto { position: relative; }
+    .foto img { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; }
+    .mas { position: absolute; right: -4px; bottom: -4px; width: 34px; height: 34px; border-radius: 50%; background: var(--principal); color: #fff; font-size: 1.4rem; font-weight: 700; line-height: 1; box-shadow: 0 3px 8px rgba(0,0,0,.2); }
+    .cant { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; background: var(--tinta); color: #fff; border-radius: 999px; padding: 3px; font-weight: 700; font-size: .9rem; }
+    .cant button { width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.15); color: #fff; font-weight: 700; }
+
+    /* ---------- 6. BARRA "VER PEDIDO" ---------- */
+    .barra-pedido { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px 16px; z-index: 20; transform: translateY(120%); transition: transform .3s; }
+    .barra-pedido.visible { transform: none; }
+    .barra-pedido button { width: 100%; max-width: 728px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; background: var(--principal); color: #fff; padding: 15px 20px; border-radius: 16px; font-size: 1rem; font-weight: 700; box-shadow: 0 8px 24px rgba(217,72,31,.4); }
+    .burbuja { background: #fff; color: var(--principal); border-radius: 999px; padding: 1px 9px; margin-right: 8px; }
+
+    /* ---------- 7. PANEL DEL PEDIDO ---------- */
+    .fondo-panel { position: fixed; inset: 0; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 30; }
+    .panel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 92vh; max-width: 760px; margin: 0 auto; background: var(--fondo); border-radius: 22px 22px 0 0; z-index: 31; transform: translateY(100%); transition: transform .3s; display: flex; flex-direction: column; }
+    .abierto .fondo-panel { opacity: 1; pointer-events: auto; }
+    .abierto .panel { transform: none; }
+    .panel-cab { display: flex; justify-content: space-between; align-items: center; padding: 18px 18px 10px; }
+    .panel-cab h3 { font-size: 1.4rem; }
+    .cerrar { background: var(--linea); width: 34px; height: 34px; border-radius: 50%; font-size: 1rem; }
+    .panel-cuerpo { overflow-y: auto; padding: 0 18px; }
+    .linea { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--linea); font-size: .95rem; }
+    .linea .ctrl { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+    .linea .ctrl button { width: 28px; height: 28px; border-radius: 50%; background: var(--tarjeta); border: 1px solid var(--linea); font-weight: 700; }
+    .entrega { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 10px; }
+    .entrega button { padding: 11px; border-radius: 12px; background: var(--tarjeta); border: 1.5px solid var(--linea); font-weight: 600; }
+    .entrega button.sel { border-color: var(--principal); color: var(--principal); background: #fff1ea; }
+    .con-mesa .entrega, .con-mesa #direccion { display: none; }
+    .panel input { width: 100%; padding: 12px 14px; border: 1px solid var(--linea); border-radius: 12px; font: inherit; margin-bottom: 8px; background: #fff; }
+    .panel-pie { padding: 12px 18px 18px; }
+    .fila { display: flex; justify-content: space-between; color: var(--suave); font-size: .9rem; }
+    .fila.total { color: var(--tinta); font-weight: 800; font-size: 1.2rem; margin: 4px 0 12px; }
+    .enviar { width: 100%; background: var(--verde-wa); color: #fff; padding: 15px; border-radius: 14px; font-size: 1rem; font-weight: 700; }
+
+    footer { text-align: center; color: var(--suave); font-size: .8rem; padding: 30px 16px 10px; }
+  </style>
+</head>
+<body>
+
+  <!-- ===== PORTADA ===== -->
+  <header class="portada">
+    <img src="https://images.unsplash.com/photo-1513104890138-7c749659a591?w=1200&q=75" alt="Pizza a la piedra recién salida del horno">
+    <div class="contenedor">
+      <div class="marca">
+        <div class="logo" aria-hidden="true">
+          <!-- Logo simple: una porción de pizza -->
+          <svg width="28" height="28" viewBox="0 0 28 28"><path d="M4 6c6-3 14-3 20 0L14 25z" fill="#ffd27a"/><path d="M4 6c6-3 14-3 20 0" stroke="#b45309" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="11" cy="10" r="2" fill="#d9481f"/><circle cx="17" cy="11" r="2" fill="#d9481f"/><circle cx="14" cy="16" r="1.8" fill="#d9481f"/></svg>
+        </div>
+        <div>
+          <h1>Horno Andino</h1>
+          <p>Pizzas a la piedra, empanadas y más</p>
+        </div>
+      </div>
+      <div class="etiquetas">
+        <span class="etiqueta abierto">● Abierto · 19 a 00 h</span>
+        <span class="etiqueta">🛵 Delivery</span>
+        <span class="etiqueta">🏃 Retiro en el local</span>
+      </div>
+    </div>
+  </header>
+  <div class="aviso-mesa" id="avisoMesa"></div>
+
+  <!-- ===== CATEGORÍAS ===== -->
+  <nav class="barra-cat"><div class="contenedor" id="cats"></div></nav>
+
+  <!-- ===== MENÚ (se arma solo desde la lista MENU) ===== -->
+  <main class="contenedor" id="menu"></main>
+
+  <footer>Horno Andino · Negocio de ejemplo · Menú digital con pedidos por WhatsApp</footer>
+
+  <!-- ===== BARRA "VER PEDIDO" ===== -->
+  <div class="barra-pedido" id="barraPedido">
+    <button id="verPedido"><span><span class="burbuja" id="cantTotal">0</span>Ver mi pedido</span><span id="totalBarra">$0</span></button>
+  </div>
+
+  <!-- ===== PANEL DEL PEDIDO ===== -->
+  <div id="capa">
+    <div class="fondo-panel" id="fondoPanel"></div>
+    <aside class="panel" aria-label="Mi pedido">
+      <div class="panel-cab"><h3>Mi pedido</h3><button class="cerrar" id="cerrar" aria-label="Cerrar">✕</button></div>
+      <div class="panel-cuerpo">
+        <div id="lineas"></div>
+        <div class="entrega" id="entrega">
+          <button data-modo="delivery" class="sel">🛵 Delivery</button>
+          <button data-modo="retiro">🏃 Retiro</button>
+        </div>
+        <input id="nombre" type="text" placeholder="Tu nombre">
+        <input id="direccion" type="text" placeholder="Dirección de entrega">
+        <input id="nota" type="text" placeholder="Aclaraciones (ej: sin aceitunas)">
+      </div>
+      <div class="panel-pie">
+        <div class="fila"><span>Subtotal</span><span id="subtotal">$0</span></div>
+        <div class="fila" id="filaEnvio"><span>Envío</span><span id="envio">$0</span></div>
+        <div class="fila total"><span>Total</span><span id="total">$0</span></div>
+        <button class="enviar" id="enviar">Enviar pedido por WhatsApp</button>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    // ⚠️ Cambia esto por los datos reales del negocio
+    const NOMBRE_NEGOCIO = "Horno Andino";
+    const NUMERO_WHATSAPP = "0000000000"; // código de país + número, sin "+" ni espacios
+    const COSTO_ENVIO = 1500;
+
+    const F = id => `https://images.unsplash.com/photo-${id}?w=300&h=300&fit=crop&q=70`;
+
+    // --- El menú: edita, agrega o quita filas ---
+    const MENU = [
+      { id: 1,  cat: "Pizzas",     nombre: "Muzzarella",            precio: 9500,  desc: "Salsa de tomate, muzzarella y aceitunas.", img: F("1574071318508-1cdbab80d002") },
+      { id: 2,  cat: "Pizzas",     nombre: "Calabresa",             precio: 11500, desc: "Muzzarella y rodajas de longaniza calabresa.", img: F("1628840042765-356cda07504e") },
+      { id: 3,  cat: "Pizzas",     nombre: "Especial de la casa",   precio: 12500, desc: "Jamón, morrones asados, huevo y aceitunas.", img: F("1513104890138-7c749659a591") },
+      { id: 4,  cat: "Pizzas",     nombre: "Primavera",             precio: 12000, desc: "Cebolla morada, morrones, tomate y albahaca.", img: F("1565299624946-b28f40a0ae38") },
+      { id: 5,  cat: "Pizzas",     nombre: "Rúcula y ricota",       precio: 13000, desc: "Muzzarella, rúcula fresca, ricota y oliva.", img: F("1593560708920-61dd98c46a4e") },
+      { id: 6,  cat: "Empanadas",  nombre: "Docena de empanadas",   precio: 16000, desc: "Carne, pollo, jamón y queso o humita. Al horno o fritas.", img: F("1601050690597-df0568f70950") },
+      { id: 7,  cat: "Empanadas",  nombre: "Media docena",          precio: 8500,  desc: "Elegí los gustos en las aclaraciones.", img: F("1601050690597-df0568f70950") },
+      { id: 8,  cat: "Sándwiches", nombre: "Hamburguesa completa",  precio: 9800,  desc: "Doble carne, cheddar, lechuga, tomate y papas.", img: F("1568901346375-23c9450c58cd") },
+      { id: 9,  cat: "Sándwiches", nombre: "Wrap de pollo",         precio: 8200,  desc: "Pollo grillado, repollo, zanahoria y salsa de yogur.", img: F("1626700051175-6818013e1d4f") },
+      { id: 10, cat: "Sándwiches", nombre: "Bife con papas",        precio: 14500, desc: "Bife de chorizo a la plancha con papas rústicas.", img: F("1600891964092-4316c288032e") },
+      { id: 11, cat: "Postres",    nombre: "Copa de chocolate",     precio: 5500,  desc: "Mousse, crema y galletitas de chocolate.", img: F("1563805042-7684c019e1cb") },
+      { id: 12, cat: "Postres",    nombre: "Helado 1/4 kg",         precio: 4800,  desc: "Hasta 2 gustos.", img: F("1497034825429-c343d7c6a68f") },
+      { id: 13, cat: "Postres",    nombre: "Frutillas con crema",   precio: 4200,  desc: "Vasito de frutillas frescas y crema.", img: F("1488477181946-6428a0291777") },
+      { id: 14, cat: "Bebidas",    nombre: "Limonada con menta",    precio: 3500,  desc: "Jarra de 1 litro, bien fresca.", img: F("1621263764928-df1444c5e859") },
+      { id: 15, cat: "Bebidas",    nombre: "Jugo de naranja",       precio: 3800,  desc: "Exprimido en el momento, 500 ml.", img: F("1600271886742-f049cd451bba") },
+      { id: 16, cat: "Bebidas",    nombre: "Gaseosa 1,5 L",         precio: 4200,  desc: "Cola, lima-limón o naranja.", img: F("1556679343-c7306c1976bc") }
+    ];
+
+    const pesos = n => "$" + n.toLocaleString("es-AR");
+    const params = new URLSearchParams(location.search);
+    const mesa = params.get("mesa");
+    const pedido = {};          // { idPlato: cantidad }
+    let modo = "delivery";
+
+    // --- Modo mesa (cuando el QR trae ?mesa=N) ---
+    if (mesa) {
+      document.body.classList.add("con-mesa");
+      document.getElementById("avisoMesa").textContent = `🍽 Estás pidiendo desde la mesa ${mesa}`;
+      modo = "mesa";
+    }
+
+    // --- Dibujar categorías y menú ---
+    const categorias = [...new Set(MENU.map(p => p.cat))];
+    const idCat = c => "cat-" + c.normalize("NFD").replace(/[^\w]/g, "").toLowerCase();
+    document.getElementById("cats").innerHTML = categorias.map((c, i) => `<a class="cat${i ? "" : " activa"}" href="#${idCat(c)}">${c}</a>`).join("");
+
+    function dibujarMenu() {
+      document.getElementById("menu").innerHTML = categorias.map(c => `
+        <section class="seccion" id="${idCat(c)}">
+          <h2>${c}</h2>
+          ${MENU.filter(p => p.cat === c).map(p => `
+            <article class="plato">
+              <div><h3>${p.nombre}</h3><p>${p.desc}</p><span class="precio">${pesos(p.precio)}</span></div>
+              <div class="foto">
+                <img src="${p.img}" alt="${p.nombre}" loading="lazy">
+                ${pedido[p.id]
+                  ? `<div class="cant"><button data-menos="${p.id}" aria-label="Quitar uno">−</button>${pedido[p.id]}<button data-mas="${p.id}" aria-label="Agregar uno">+</button></div>`
+                  : `<button class="mas" data-mas="${p.id}" aria-label="Agregar ${p.nombre}">+</button>`}
+              </div>
+            </article>`).join("")}
+        </section>`).join("");
+    }
+
+    // Marca la categoría que se está viendo al bajar
+    const marcarCategoria = () => {
+      let actual = categorias[0];
+      categorias.forEach(c => { if (document.getElementById(idCat(c)).getBoundingClientRect().top < 90) actual = c; });
+      document.querySelectorAll(".cat").forEach(a => a.classList.toggle("activa", a.textContent === actual));
+    };
+    addEventListener("scroll", marcarCategoria, { passive: true });
+
+    // --- Sumar y restar productos (en el menú y en el panel) ---
+    document.addEventListener("click", e => {
+      const mas = e.target.dataset.mas, menos = e.target.dataset.menos;
+      if (!mas && !menos) return;
+      if (mas) pedido[mas] = (pedido[mas] || 0) + 1;
+      if (menos) { pedido[menos]--; if (pedido[menos] <= 0) delete pedido[menos]; }
+      actualizar();
+    });
+
+    function calcular() {
+      const ids = Object.keys(pedido).map(Number);
+      const items = ids.map(id => ({ ...MENU.find(p => p.id === id), cant: pedido[id] }));
+      const subtotal = items.reduce((s, p) => s + p.precio * p.cant, 0);
+      const envio = modo === "delivery" && items.length ? COSTO_ENVIO : 0;
+      return { items, subtotal, envio, total: subtotal + envio, cantidad: items.reduce((s, p) => s + p.cant, 0) };
+    }
+
+    function actualizar() {
+      dibujarMenu();
+      const c = calcular();
+      document.getElementById("barraPedido").classList.toggle("visible", c.cantidad > 0);
+      document.getElementById("cantTotal").textContent = c.cantidad;
+      document.getElementById("totalBarra").textContent = pesos(c.total);
+      document.getElementById("lineas").innerHTML = c.items.length
+        ? c.items.map(p => `<div class="linea"><span>${p.nombre}<br><small style="color:var(--suave)">${pesos(p.precio * p.cant)}</small></span>
+            <span class="ctrl"><button data-menos="${p.id}">−</button>${p.cant}<button data-mas="${p.id}">+</button></span></div>`).join("")
+        : `<p style="color:var(--suave);padding:20px 0;text-align:center">Todavía no agregaste nada.</p>`;
+      document.getElementById("subtotal").textContent = pesos(c.subtotal);
+      document.getElementById("envio").textContent = c.envio ? pesos(c.envio) : "Gratis";
+      document.getElementById("filaEnvio").style.display = modo === "mesa" ? "none" : "flex";
+      document.getElementById("total").textContent = pesos(c.total);
+      if (!c.cantidad) cerrar();
+    }
+
+    // --- Delivery o retiro ---
+    document.getElementById("entrega").addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      modo = b.dataset.modo;
+      document.querySelectorAll("#entrega button").forEach(x => x.classList.toggle("sel", x === b));
+      document.getElementById("direccion").style.display = modo === "delivery" ? "block" : "none";
+      actualizar();
+    });
+
+    // --- Abrir / cerrar el panel ---
+    const capa = document.getElementById("capa");
+    const abrir = () => capa.classList.add("abierto");
+    function cerrar() { capa.classList.remove("abierto"); }
+    document.getElementById("verPedido").addEventListener("click", abrir);
+    document.getElementById("cerrar").addEventListener("click", cerrar);
+    document.getElementById("fondoPanel").addEventListener("click", cerrar);
+
+    // --- Enviar por WhatsApp ---
+    document.getElementById("enviar").addEventListener("click", () => {
+      const c = calcular();
+      const nombre = document.getElementById("nombre").value.trim() || "un cliente";
+      const dir = document.getElementById("direccion").value.trim();
+      const nota = document.getElementById("nota").value.trim();
+      const entrega = modo === "mesa" ? `🍽 Mesa ${mesa}` : modo === "delivery" ? `🛵 Delivery a: ${dir || "(a confirmar)"}` : "🏃 Retiro en el local";
+      const msj = [
+        `Hola ${NOMBRE_NEGOCIO}, soy ${nombre}. Quiero pedir:`,
+        ...c.items.map(p => `• ${p.cant} x ${p.nombre} — ${pesos(p.precio * p.cant)}`),
+        "",
+        entrega,
+        nota ? `📝 ${nota}` : "",
+        c.envio ? `Envío: ${pesos(c.envio)}` : "",
+        `*Total: ${pesos(c.total)}*`
+      ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");
+      window.open(`https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(msj)}`, "_blank");
+    });
+
+    // Ejemplo armado (solo para mostrar la página): index.html?demo=1 abre el panel con un pedido cargado
+    if (params.get("demo")) {
+      Object.assign(pedido, { 1: 2, 6: 1, 14: 1 });
+      document.getElementById("nombre").value = "Martina";
+      document.getElementById("direccion").value = "Calle Mendoza 1234";
+      if (params.get("demo") === "1") setTimeout(abrir, 50);
+    }
+    actualizar();
+  </script>
+</body>
+</html>
